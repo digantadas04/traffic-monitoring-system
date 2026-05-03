@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "traffic-monitoring-system"
+version = "0.1.0"
+description = "Local traffic monitoring with OpenCV, YOLOv8, object tracking, and vehicle counting."
+readme = "README.md"
+requires-python = ">=3.10"
+keywords = [
+    "computer-vision",
+    "object-detection",
+    "opencv",
+    "traffic-monitoring",
+    "vehicle-counting",
+    "yolov8",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+dependencies = [
+    "opencv-python>=4.10.0",
+    "torch>=2.4.0",
+    "ultralytics>=8.3.0",
+]
+
+[project.scripts]
+traffic-monitor = "main:main"
+
+[tool.setuptools]
+py-modules = [
+    "constants",
+    "counter",
+    "deps",
+    "detector",
+    "lap",
+    "main",
+    "models",
+    "thresholds",
+    "tracker",
+    "utils",
+    "visualization",
+]

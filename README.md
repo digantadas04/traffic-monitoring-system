@@ -1,89 +1,85 @@
 # Traffic Monitoring System
 
-Local traffic monitoring project built with OpenCV and YOLOv8.
+Traffic Monitoring System is a local computer-vision project for detecting, tracking, and counting vehicles from a video file or webcam feed using OpenCV and YOLOv8.
 
-## Project Structure
-
-- `main.py` keeps the CLI arguments and the top-level runtime loop
-- `detector.py` handles YOLO loading, device selection, vehicle detection, and detection deduplication
-- `tracker.py` contains the centroid-based multi-object tracker
-- `counter.py` contains the crossing-count logic, track reliability checks, and summary helpers
-- `visualization.py` draws the HUD, labels, and boxes on each frame
-- `utils.py` provides shared helpers for ROI parsing, geometry, frame resizing, and video writing
-- `models.py` stores the shared dataclasses used across modules
-- `constants.py` stores common class labels and display constants
-- `thresholds.py` keeps the class-specific filtering thresholds in one place
+It is designed as a practical starter repo for traffic analytics experiments: you can run it on recorded road footage, define a road-only ROI, count vehicles by direction, and save an annotated output video.
 
 ## Features
 
-- Reads from a video file or webcam
 - Detects `car`, `motorcycle`, `bus`, and `truck`
-- Displays `bus` and `truck` as `heavy_vehicle` on screen for more stable labels
-- Supports an optional polygon ROI mask to focus on the road area only
-- Tracks each vehicle with a unique ID using ByteTrack by default
-- Shows the counting line by default
-- Counts vehicles once when they cross the line
-- Splits crossing counts by direction: `up/down` for horizontal mode and `left/right` for vertical mode
-- Shows per-class crossed counts and per-class visible counts
-- Shows bounding boxes, IDs, FPS, and live summary overlays
-- Optionally saves the processed output video
-- Optionally shows approximate speed in pixels per second
+- Normalizes `bus` and `truck` into a shared `heavy_vehicle` class for more stable counting
+- Tracks vehicles with ByteTrack by default, with a centroid tracker fallback
+- Counts one-time line crossings in both directions
+- Supports horizontal or vertical counting lines
+- Supports an optional polygon ROI to ignore sidewalks, sky, and non-road regions
+- Shows live overlays for FPS, track IDs, visible vehicles, and counted totals
+- Optionally estimates approximate speed in pixels per second
+- Optionally saves processed output video
 
-## Install
+## Requirements
+
+- Python `3.10+`
+- A webcam or a video file for input
+- CPU is enough to run the project; an NVIDIA GPU helps for faster inference
+
+## Quickstart
+
+Install with `requirements.txt`:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## Run With A Video File
+Or install it as a local project and use the console command:
+
+```bash
+pip install .
+traffic-monitor --source path/to/video.mp4
+```
+
+## Run Examples
+
+Run with a video file:
 
 ```bash
 python main.py --source path/to/video.mp4
 ```
 
-## Run With A Webcam
+Run with a webcam:
 
 ```bash
 python main.py --source 0
 ```
 
-## Save The Output Video
+Save annotated output:
 
 ```bash
-python main.py --source path/to/video.mp4 --output output.mp4
+python main.py --source path/to/video.mp4 --output outputs/output.mp4
 ```
 
-## Show Approximate Speed
+Show approximate speed:
 
 ```bash
 python main.py --source path/to/video.mp4 --show-speed
 ```
 
-## Use An ROI Mask
-
-The ROI expects normalized polygon points in the format `x,y x,y x,y ...`.
+Use a road ROI:
 
 ```bash
 python main.py --source path/to/video.mp4 --roi "0.05,0.95 0.30,0.55 0.70,0.55 0.98,0.95" --show-roi
 ```
 
-This is useful for ignoring sidewalks, buildings, sky, and other irrelevant regions.
+The ROI expects normalized polygon points in the format `x,y x,y x,y ...`.
 
-## Faster Playback On CPU
+## Performance Notes
 
-The app now uses two speed optimizations by default:
+The default configuration already applies a few practical speed optimizations:
 
-- frames are resized to `1280` pixels wide before processing
-- YOLO runs every `2` frames and track motion is predicted in between
-- motorcycles get a cropped second pass every second detection frame to improve bike detection without scanning the whole frame at full resolution
+- frames are resized to `1280` pixels wide before detection
+- YOLO runs every `2` frames while the tracker predicts motion in between
+- motorcycles can use a focused second-pass detection crop for better recall
 
-ByteTrack is the default tracker. If you want the older lightweight tracker for comparison, run:
-
-```bash
-python main.py --source path/to/video.mp4 --tracker centroid
-```
-
-If the video is still slow on your laptop, try:
+If you need a lighter CPU setup, try:
 
 ```bash
 python main.py --source path/to/video.mp4 --frame-width 960 --detect-every 3 --imgsz 512
@@ -97,32 +93,40 @@ python main.py --source path/to/video.mp4 --device cuda
 
 ## Helpful Options
 
-- `--model yolov8n.pt` to change the YOLOv8 weights
-- `--conf 0.45` to adjust confidence threshold
-- `--iou 0.45` to adjust NMS IoU threshold
-- `--frame-width 1280` to resize frames before detection
-- `--detect-every 2` to reduce how often YOLO runs
-- `--tracker bytetrack` to use ByteTrack or `--tracker centroid` to use the original centroid tracker
-- `--min-hits 3` to hide one-frame or unstable tracks
-- `--min-box-area 900` to ignore tiny far-away detections
-- `--min-motion 4` to suppress static false positives like signs
-- `--dedupe-iou 0.55` to merge overlapping duplicate detections before tracking
-- `--motorcycle-imgsz 1280` to enable a higher-resolution second pass just for motorcycles
-- `--motorcycle-conf 0.15` to relax the motorcycle-only pass confidence threshold
-- `--motorcycle-detect-every 2` to run the motorcycle-only pass every second detection frame
+- `--tracker centroid` to use the lighter centroid tracker instead of ByteTrack
+- `--conf 0.45` and `--iou 0.45` to tune detection filtering
 - `--line-ratio 0.60` to move the counting line
-- `--line-orientation vertical` to count left/right traffic with a vertical line
+- `--line-orientation vertical` to count left/right traffic
 - `--roi "0.05,0.95 0.30,0.55 0.70,0.55 0.98,0.95"` to limit detections to a road polygon
-- `--show-roi` to draw the ROI polygon on screen for debugging
-- `--hide-count-line` to hide the counting line overlay if you do not want it visible
-- `--track-high-thresh 0.25` to tune ByteTrack's first association pass
-- `--track-low-thresh 0.10` to let ByteTrack recover tracks from weaker detections
-- `--new-track-thresh 0.25` to control when ByteTrack starts a new ID
-- `--match-thresh 0.80` to tune ByteTrack association strictness
-- `--track-buffer 30` to keep ByteTrack IDs alive through short occlusions
-- `--max-distance 90` to tune ID matching for the centroid tracker
-- `--max-disappeared 30` to keep centroid tracks alive without detections
+- `--hide-count-line` to hide the counting overlay line
+- `--show-roi` to display the ROI polygon for debugging
+- `--output outputs/output.mp4` to save the annotated result
 
 Press `ESC` to close the window.
 
-On the first run, Ultralytics may download `yolov8n.pt` automatically if it is not already available locally.
+## Project Structure
+
+- `main.py` contains the CLI, validation, and top-level runtime loop
+- `detector.py` loads YOLO and performs vehicle detection plus deduplication
+- `tracker.py` provides the ByteTrack adapter and the centroid fallback tracker
+- `counter.py` handles reliability checks, line-crossing logic, and summaries
+- `visualization.py` renders boxes, labels, counts, and overlays
+- `utils.py` contains ROI, geometry, frame, and output helpers
+- `models.py` contains the shared dataclasses
+- `constants.py` and `thresholds.py` centralize labels and tuning logic
+
+## Development
+
+Run the unit tests:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Basic CI is included through GitHub Actions in `.github/workflows/ci.yml`.
+
+## Notes
+
+- The repo currently keeps `yolov8n.pt` in the root for convenience.
+- If the weight file is missing, Ultralytics can download it on first run.
+- Large sample videos are intentionally not committed to keep the repository lightweight.

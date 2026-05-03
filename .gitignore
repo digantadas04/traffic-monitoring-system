@@ -3,16 +3,25 @@ __pycache__/
 *.py[cod]
 *.pyd
 Ultralytics/
+build/
+dist/
+*.egg-info/
 
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 
 .env
 .env.*
 
 .vscode/
 .idea/
+
+outputs/
+artifacts/
+*.log
 
 Thumbs.db
 .DS_Store

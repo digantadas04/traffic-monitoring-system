@@ -21,7 +21,7 @@ from utils import (
 from visualization import draw_overlays
 
 
-def parse_arguments() -> argparse.Namespace:
+def parse_arguments(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Local traffic monitoring with OpenCV + YOLOv8.")
     parser.add_argument(
         "--source",
@@ -207,7 +207,7 @@ def parse_arguments() -> argparse.Namespace:
         help="Hide the counting line overlay.",
     )
     parser.set_defaults(show_count_line=True)
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def sync_display_ids(tracks: dict[int, TrackState], display_id_map: dict[int, int]) -> None:
@@ -231,9 +231,7 @@ def sync_display_ids(tracks: dict[int, TrackState], display_id_map: dict[int, in
         next_display_id += 1
 
 
-def main() -> None:
-    args = parse_arguments()
-
+def validate_arguments(args: argparse.Namespace) -> None:
     if not 0.0 < args.line_ratio < 1.0:
         raise ValueError("--line-ratio must be between 0 and 1.")
     if args.detect_every < 1:
@@ -258,6 +256,11 @@ def main() -> None:
         raise ValueError("--new-track-thresh must be between 0 and 1.")
     if not 0.0 < args.match_thresh <= 1.0:
         raise ValueError("--match-thresh must be between 0 and 1.")
+
+
+def main(argv: Optional[list[str]] = None) -> None:
+    args = parse_arguments(argv)
+    validate_arguments(args)
 
     source = resolve_source(args.source)
     model = load_model(args.model)
